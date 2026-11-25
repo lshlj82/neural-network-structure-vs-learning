@@ -19,11 +19,11 @@ The only external request is for the Schibsted Grotesk font from Google Fonts. W
 
 ## What the demo shows
 
-**Relational graph.** Node *i* stands for neuron *i* in every hidden layer. A link *i–j* means neurons *i* and *j* exchange messages, and every node has a self-loop. Hover a node or a link to see exactly which weights it turns into. “Play message passing” animates the messages sent along each link in every layer.
+**Relational graph.** A node is not a neuron: node *i* holds *d* neurons of every hidden layer, with *d* = 1 by default and up to 4 with the “Neurons per node” control. A link *i–j* means nodes *i* and *j* exchange messages, and every node has a self-loop. With *d* > 1 each node is drawn with its neurons as small dots inside it. Hover a node or a link to see exactly which weights it turns into. “Play message passing” animates the messages sent along each link in every layer.
 
-**Weighted matrix of hidden layer *r* to hidden layer *r* + 1.** For the selected layer *r*, cell (*i*, *j*) shows the learned weight *w<sub>ij</sub><sup>(r)</sup>* from neuron *j* to neuron *i*. It is the graph’s weighted adjacency matrix with self-loops on the diagonal. Missing links are fixed at zero, and communities show up as blocks on the diagonal.
+**Weighted matrix of hidden layer *r* to hidden layer *r* + 1.** For the selected layer *r* and one neuron per node, cell (*i*, *j*) shows the learned weight *w<sub>ij</sub><sup>(r)</sup>* from the neuron of node *j* to the neuron of node *i*: the graph’s weighted adjacency matrix with self-loops on the diagonal. With *d* neurons per node, every entry opens into a *d* × *d* block of weights **W**<sub>ij</sub><sup>(r)</sup>. Missing links are fixed at zero, and communities show up as blocks on the diagonal.
 
-**From the relational graph to the whole network.** The full MLP: 64 pixels feed hidden layer 1 densely, 4 layers of message exchange on the graph connect the 5 hidden layers, and hidden layer 5 feeds the 10 digit outputs densely. Hovering anywhere traces a neuron or link through every layer.
+**From the relational graph to the whole network.** The full MLP: 64 pixels feed hidden layer 1 densely, 4 layers of message exchange on the graph connect the 5 hidden layers, and hidden layer 5 feeds the 10 digit outputs densely. With *d* > 1 the neurons of a node are outlined as one group. Hovering anywhere traces a node or link through every layer.
 
 **Input and prediction.** Pick a test digit or draw one, and compare the output probabilities of the modular network with those of the fully connected baseline.
 
@@ -33,17 +33,18 @@ The only external request is for the Schibsted Grotesk font from Google Fonts. W
 
 ## How the translation works
 
-Each layer of message exchange follows Eq. (1) of the paper:
+Each layer of message exchange is
 
 ```
-x_i^(r+1) = ReLU( Σ_{j ∈ N(i)} w_ij^(r) x_j^(r) )
+x_i^(r+1) = ReLU( Σ_{j ∈ N(i)} W_ij^(r) x_j^(r) )
 ```
 
-where the neighbourhood N(*i*) includes *i* itself (the self-loop). In terms of the MLP:
+where the neighbourhood N(*i*) includes *i* itself (the self-loop), the vector **x**<sub>i</sub> collects the *d* neurons that node *i* holds in a hidden layer, and **W**<sub>ij</sub> is the *d* × *d* block of weights from the neurons of node *j* to those of node *i*. With one neuron per node (*d* = 1), **x**<sub>i</sub> is a single number, **W**<sub>ij</sub> a single weight *w<sub>ij</sub>*, and the rule is Eq. (1) of the paper. With *d* > 1 a node is a group of neurons, as in graph2nn, where 64 nodes share the 512 neurons of a layer. In terms of the MLP:
 
-- **Node *i*** is neuron *i*, present in every hidden layer. Its self-loop becomes *w<sub>ii</sub>*, the connection from neuron *i* in one layer to neuron *i* in the next.
-- **A link *i–j*** becomes two weights per layer, *w<sub>ij</sub>* and *w<sub>ji</sub>*.
-- **A missing link** fixes both of those weights at zero in every layer.
+- **Node *i*** is its *d* neurons, present in every hidden layer. Its self-loop becomes **W**<sub>ii</sub>, the connections from the node’s neurons in one layer to the same node’s neurons in the next.
+- **A link *i–j*** becomes two blocks of weights per layer, **W**<sub>ij</sub> and **W**<sub>ji</sub>, 2*d*² weights in all.
+- **A missing link** fixes both of those blocks at zero in every layer.
+- **Neurons inside a node** are not wired to each other within a layer; they differ only in their weights.
 - **Depth** is the number of hidden layers. With 5 hidden layers there are 4 graph-shaped weight layers; each has its own weights but the same wiring.
 - The input and output connections are dense and not shaped by the graph, as in Fig. 1(a) of the paper.
 
@@ -55,7 +56,7 @@ Graphs follow the paper’s simplified LFR benchmark:
 
 1. The N requested nodes are split into *c* equal communities.
 2. Each community is built as an Erdős–Rényi graph with link probability *p*, or as a static scale-free graph (Goh, Kahng and Kim) with degree exponent γ and average degree *m*.
-3. Each community is trimmed to its largest connected component (footnote 2 of the paper), so the number of neurons per layer can be smaller than N.
+3. Each community is trimmed to its largest connected component (footnote 2 of the paper), so the number of nodes kept can be smaller than N.
 4. A fraction μ of all links is rewired so they join different communities. Rewiring swaps link endpoints, which keeps every node’s degree and the total number of trainable weights fixed.
 
 The page reports the measured Newman–Girvan modularity Q next to the expected value Q ≈ (1 − μ) − 1/*c*.
@@ -71,15 +72,16 @@ The page reports the measured Newman–Girvan modularity Q next to the expected 
 | Degree exponent, γ | 2–6 | Scale-free only |
 | Average degree, *m* | 2–5 | Scale-free only |
 | Mixing, μ | 0–1 | Fraction of links rewired between communities |
+| Neurons per node, *d* | 1–4 | Neurons that each node holds in every hidden layer; 1 as in Eq. (1) of the paper |
 | Independent runs, K | 5–100 | Number of repeated training runs |
 | Learning rate | 0.001–0.03 | Adam step size |
 
-Changing any graph setting draws a new graph and restarts the runs automatically.
+Changing any graph setting draws a new graph and restarts the runs automatically. Changing the neurons per node keeps the graph and restarts the runs.
 
 ## Training details
 
 - **Data:** the UCI Optical Recognition of Handwritten Digits set (not MNIST); see [Training and test data](#training-and-test-data).
-- **Network:** 64 inputs, 5 hidden layers of N neurons with ReLU, and 10 softmax outputs.
+- **Network:** 64 inputs, 5 hidden layers of (nodes kept) × *d* neurons with ReLU, and 10 softmax outputs. The fully connected baseline has the same width.
 - **Optimisation:** cross-entropy loss, Adam, mini-batches of 32, 30 passes per run. Weights are initialised with He scaling based on each neuron’s actual number of inputs, and masked weights stay exactly zero.
 - **Metric:** top-1 test error on the 300 held-out digits.
 

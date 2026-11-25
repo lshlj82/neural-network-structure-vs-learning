@@ -210,7 +210,7 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
   <header class="hero">
     <div>
       <h1>Watch a modular network learn to read digits</h1>
-      <p class="lede">An interactive companion to Yash Arya and Sang Hoon Lee, “Effects of relational graph modularity and depth on the learning performance of neural networks,” <i>Journal of the Korean Physical Society</i> (2026), <a href="https://doi.org/10.1007/s40042-026-01730-5">doi:10.1007/s40042-026-01730-5</a>. A small graph with communities decides which weights exist in every hidden layer of a multilayer perceptron. Shape the graph, see exactly which weights each node and link turns into, then train the network on handwritten digits in your browser.</p>
+      <p class="lede">An interactive companion to Yash Arya and Sang Hoon Lee, “Effects of relational graph modularity and depth on the learning performance of neural networks,” <i>Journal of the Korean Physical Society</i> (2026), <a href="https://doi.org/10.1007/s40042-026-01730-5">doi:10.1007/s40042-026-01730-5</a>. A small graph with communities decides which weights exist in every hidden layer of a multilayer perceptron. A node of the graph is not a neuron: it holds one or more neurons of every hidden layer. Shape the graph, see exactly which weights each node and link turns into, then train the network on handwritten digits in your browser.</p>
       <p class="credit">Training data: UCI Optical Recognition of Handwritten Digits (8×8 pixels), not MNIST. Details and references are in the notes at the end of the page.</p>
       <p class="credit">Demo created by Claude Opus 5.5.</p>
     </div>
@@ -243,6 +243,9 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
       </section>
       <section class="group">
         <h2>Neural network</h2>
+        <label class="ctl"><span>Neurons per node, d <output id="od"></output></span>
+          <input type="range" id="d" min="1" max="4" step="1" value="1">
+          <small id="dhint"></small></label>
         <p class="arch" id="arch"></p>
       </section>
       <section class="group">
@@ -268,7 +271,7 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
       <div class="duo">
         <figure class="panel">
           <h3>Relational graph</h3>
-          <p class="sub">Node i stands for neuron i of the hidden layers. A link means two neurons exchange messages; the small loop is a node passing its own state forward.</p>
+          <p class="sub" id="graphSub"></p>
           <canvas id="cvGraph" aria-label="Relational graph with communities"></canvas>
           <div class="roundbar">
             <button type="button" class="btn" id="play">Play message passing</button>
@@ -279,7 +282,7 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
         </figure>
         <figure class="panel">
           <h3 id="matTitle">Weighted matrix of hidden layer 1 to hidden layer 2</h3>
-          <p class="sub">Cell (i, j) is w<sub>ij</sub>, the weight from neuron j to neuron i. Blank cells are links the graph doesn’t have, so this matrix is the graph’s weighted adjacency matrix with self-loops on the diagonal.</p>
+          <p class="sub" id="matSub"></p>
           <canvas id="cvMat" aria-label="Weight matrix"></canvas>
           <div class="roundbar"><span class="pill">Layer</span><div class="seg" id="roundBtns" role="group" aria-label="Select layer"></div></div>
           <figcaption id="matCap"></figcaption>
@@ -296,7 +299,7 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
           <span><i class="sw box" style="background:var(--glow);border-radius:50%"></i>active neuron</span>
           <span><i class="sw box" style="background:var(--ink2);opacity:.25"></i>dense, not shaped by the graph</span>
         </div>
-        <figcaption>Hover a neuron, node or link anywhere to trace it through every layer. Click between two layers to show their weight matrix.</figcaption>
+        <figcaption>Hover a neuron, node or link anywhere to trace its node or link through every layer. Click between two layers to show their weight matrix.</figcaption>
       </figure>
 
       <div class="duo">
@@ -354,9 +357,10 @@ figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;line-height:1.45;m
 
       <section class="panel prose">
           <h3>Reading the translation</h3>
-          <p>In layer r, each neuron of hidden layer r + 1 sums what its graph neighbors in hidden layer r send, itself included (Eq. 1):</p>
-          <p class="eq">x<sub>i</sub><sup>(r+1)</sup> = ReLU( Σ<sub>j ∈ N(i)</sub> w<sub>ij</sub><sup>(r)</sup> x<sub>j</sub><sup>(r)</sup> )</p>
-          <p><b>A node i</b> is neuron i, present in every hidden layer; its self-loop links neuron i in one layer to neuron i in the next. <b>A link i–j</b> becomes two weights per layer, w<sub>ij</sub> and w<sub>ji</sub>. <b>A self-loop</b> becomes w<sub>ii</sub>, so a neuron’s own state isn’t discarded. A missing link fixes both weights at zero.</p>
+          <p>In layer r, each node of hidden layer r + 1 sums what its graph neighbors in hidden layer r send, itself included:</p>
+          <p class="eq"><b>x</b><sub>i</sub><sup>(r+1)</sup> = ReLU( Σ<sub>j ∈ N(i)</sub> <b>W</b><sub>ij</sub><sup>(r)</sup> <b>x</b><sub>j</sub><sup>(r)</sup> )</p>
+          <p><b>Nodes and neurons.</b> The graph has nodes; the network has neurons. The vector <b>x</b><sub>i</sub> collects the d neurons that node i holds in a hidden layer, and <b>W</b><sub>ij</sub> is the d × d block of weights from the neurons of node j to those of node i. With one neuron per node (d = 1), <b>x</b><sub>i</sub> is a single number, <b>W</b><sub>ij</sub> a single weight w<sub>ij</sub>, and the rule is Eq. (1) of the paper. With d &gt; 1 a node is a group of neurons, as in graph2nn (You <i>et al.</i>, 2020), where 64 nodes share the 512 neurons of a layer.</p>
+          <p><b>A node i</b> is its d neurons, present in every hidden layer; its self-loop links them in one layer to the same node’s neurons in the next. <b>A link i–j</b> becomes two blocks of weights per layer, <b>W</b><sub>ij</sub> and <b>W</b><sub>ji</sub>, 2d² weights in all. <b>A self-loop</b> becomes <b>W</b><sub>ii</sub>, so a node’s own state isn’t discarded. A missing link fixes both blocks at zero. Neurons inside a node are not wired to each other within a layer; they differ only in their weights.</p>
           <p><b>Depth</b> is the number of hidden layers. This demo uses 5, as in the paper’s main results, so there are 4 graph-shaped weight layers between them, each with its own weights but the same wiring. The 64 pixels reach hidden layer 1 densely, and hidden layer 5 reaches the 10 digits densely.</p>
           <p><b>Communities</b> make each weight matrix nearly block-diagonal. Each community is built as an ER or static scale-free graph and trimmed to its largest connected component (the paper’s footnote 2). Then a fraction μ of all links is rewired to join different communities, keeping every node’s degree, so the number of trainable weights doesn’t change. Expected modularity is Q ≈ (1 − μ) − 1/c.</p>
           <p>The paper found that on CIFAR-10, sparse modular graphs beat the baseline at depth 5, error fell as μ rose, and the advantage reversed at depth 8. This demo uses a much smaller dataset and network, so its results are noisy and needn’t match the paper’s.</p>
@@ -485,15 +489,20 @@ class Net{
   testError(){let wrong=0;for(let s=NTRAIN;s<NS;s+=100){const B=Math.min(100,NS-s);const out=this.forward(X.subarray(s*DIN,(s+B)*DIN),B)[this.L.length];
     for(let n=0;n<B;n++){let am=0;for(let o=1;o<10;o++)if(out[n*10+o]>out[n*10+am])am=o;if(am!==Y[s+n])wrong++}}return 100*wrong/NTEST}
 }
-/* D hidden layers of width N. Layer 0: pixels to hidden 1 (dense). Layers 1..D-1: graph-shaped layers, masked by the graph. Layer D: hidden D to digits (dense). */
-function netFor(g,D,seed,full){const sizes=[DIN];for(let k=0;k<D;k++)sizes.push(g.N);sizes.push(10);
-  const masks=[null];for(let k=0;k<D-1;k++)masks.push(full?null:g.adj);masks.push(null);return new Net(sizes,masks,seed)}
+/* A node holds d neurons: neuron (i,u) has index i*d+u, and a hidden layer has M = N*d neurons.
+   A graph link i-j (or the self-loop i-i) allows the whole d x d block of weights between the two nodes. */
+function neuronMask(g,d){if(d===1)return g.adj;g.masks=g.masks||{};if(g.masks[d])return g.masks[d];const N=g.N,M=N*d,mk=new Uint8Array(M*M);
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;for(let u=0;u<d;u++)for(let v=0;v<d;v++)mk[(i*d+u)*M+j*d+v]=1}
+  return g.masks[d]=mk}
+/* D hidden layers of width N*d. Layer 0: pixels to hidden 1 (dense). Layers 1..D-1: graph-shaped layers, masked by the graph. Layer D: hidden D to digits (dense). */
+function netFor(g,D,seed,full,d){d=d||1;const sizes=[DIN];for(let k=0;k<D;k++)sizes.push(g.N*d);sizes.push(10);
+  const mk=full?null:neuronMask(g,d),masks=[null];for(let k=0;k<D-1;k++)masks.push(mk);masks.push(null);return new Net(sizes,masks,seed)}
 const LRS=[0.001,0.003,0.01,0.03];
 
 /* ---------- state ---------- */
-const P={model:'er',N:18,c:3,p:0.6,gamma:3,m:3,mu:0.5,D:5,lr:0.003,seed:1};
+const P={model:'er',N:18,c:3,p:0.6,gamma:3,m:3,mu:0.5,D:5,d:1,lr:0.003,seed:1};
 const MAXE=30,BATCH=32,QEP=12;
-const S={graph:null,pos:null,cen:null,gnet:null,bnet:null,D:5,epoch:0,bi:0,perm:null,permR:null,hist:[],running:false,busy:false,
+const S={graph:null,pos:null,cen:null,gnet:null,bnet:null,D:5,d:1,epoch:0,bi:0,perm:null,permR:null,hist:[],running:false,busy:false,
   sample:new Float32Array(DIN),label:null,layer:1,round:1,anim:null,hv:null,actsG:null,actsB:null,sweep:null,lastDraw:0,runs:[],run:0,autoT:0};
 const hvKey=h=>h?(h.n!==undefined?'n'+h.n:'e'+h.e[0]+'-'+h.e[1]):'';
 const hvNode=i=>S.hv&&S.hv.n===i;
@@ -520,10 +529,10 @@ function layoutGraph(){const g=S.graph,c=g.c,pos=new Float32Array(g.N*2),cen=[];
 /* ---------- relational graph view ---------- */
 const cvGraph=$('#cvGraph');let graphGeo=null;
 function drawGraph(){
-  const g=S.graph,N=g.N,size=Math.min(cvGraph.clientWidth,500);const {ctx,w,h}=fit(cvGraph,size);
+  const g=S.graph,N=g.N,d=S.d,M=N*d,size=Math.min(cvGraph.clientWidth,500);const {ctx,w,h}=fit(cvGraph,size);
   const pad=20,sc=Math.min(w,h)-2*pad,ox=(w-sc)/2,oy=pad;const X_=i=>ox+S.pos[2*i]*sc,Y_=i=>oy+S.pos[2*i+1]*sc;
   let maxd=1;for(let i=0;i<N;i++)maxd=Math.max(maxd,g.deg[i]);
-  const base=Math.max(6,Math.min(12,sc*0.028*Math.sqrt(18/Math.max(N,8))));const nr=i=>base*(0.8+0.4*Math.sqrt(g.deg[i]/maxd));
+  const base=Math.max(6,Math.min(12,sc*0.028*Math.sqrt(18/Math.max(N,8))));const nr=i=>base*(0.8+0.4*Math.sqrt(g.deg[i]/maxd))*(d>1?1.3:1);
   S.cen.forEach((cc,s)=>{if(g.c===1)return;ctx.beginPath();ctx.arc(ox+cc.x*sc,oy+cc.y*sc,cc.r*sc+base*2.3,0,2*Math.PI);ctx.setLineDash([4,5]);ctx.strokeStyle=rgba(T.comm[s],0.75);ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=rgba(T.comm[s],0.05);ctx.fill()});
   let a0=null,a1=null,t=0,rd=0;if(S.anim&&S.actsG){rd=S.anim.r;t=S.anim.t;a0=S.actsG[rd];a1=S.actsG[rd+1]}
   ctx.lineCap='round';
@@ -534,17 +543,21 @@ function drawGraph(){
     const r0=nr(i),lr=r0*0.6;ctx.beginPath();ctx.arc(X_(i)+dx*(r0+lr*0.85),Y_(i)+dy*(r0+lr*0.85),lr,0,2*Math.PI);
     ctx.strokeStyle=rgba(hvNode(i)?T.ink:T.ink2,S.hv&&!hvNode(i)?0.15:0.55);ctx.lineWidth=hvNode(i)?2:1.1;ctx.stroke()}
   if(S.anim&&a0&&t<1){const W=S.gnet.L[rd].W,items=[];let mx=1e-9;
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;const v=W[i*N+j]*a0[j];if(v!==0){items.push([i,j,v]);mx=Math.max(mx,Math.abs(v))}}
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;let v=0;for(let u=0;u<d;u++)for(let q=0;q<d;q++)v+=W[(i*d+u)*M+j*d+q]*a0[j*d+q];if(v!==0){items.push([i,j,v]);mx=Math.max(mx,Math.abs(v))}}
     items.sort((p,q)=>Math.abs(q[2])-Math.abs(p[2]));const e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     items.slice(0,180).forEach(([i,j,v])=>{const m=Math.abs(v)/mx,col=v>0?T.pos:T.neg;
       if(i===j){ctx.beginPath();ctx.arc(X_(i),Y_(i),nr(i)+2+7*e,0,2*Math.PI);ctx.strokeStyle=rgba(col,(1-e)*0.8*m+0.05);ctx.lineWidth=1.6;ctx.stroke();return}
       ctx.fillStyle=rgba(col,0.3+0.7*m);ctx.beginPath();ctx.arc(X_(j)+(X_(i)-X_(j))*e,Y_(j)+(Y_(i)-Y_(j))*e,1.5+3.4*m,0,2*Math.PI);ctx.fill()})}
-  let act=null;if(S.actsG){if(S.anim&&a0){act=new Float32Array(N);const e=Math.max(0,(t-0.55)/0.45);for(let i=0;i<N;i++)act[i]=a0[i]*(1-e)+a1[i]*e}else act=S.actsG[S.layer]}
-  let amax=1e-6;if(act)for(let i=0;i<N;i++)amax=Math.max(amax,act[i]);
+  let act=null;if(S.actsG){if(S.anim&&a0){act=new Float32Array(M);const e=Math.max(0,(t-0.55)/0.45);for(let i=0;i<M;i++)act[i]=a0[i]*(1-e)+a1[i]*e}else act=S.actsG[S.layer]}
+  let amax=1e-6;if(act)for(let i=0;i<M;i++)amax=Math.max(amax,act[i]);
+  const OFF=d===2?[[-0.42,0],[0.42,0]]:d===3?[[0,-0.46],[0.4,0.23],[-0.4,0.23]]:[[-0.38,-0.38],[0.38,-0.38],[-0.38,0.38],[0.38,0.38]];
   ctx.font='600 '+Math.round(base*0.95)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
-  for(let i=0;i<N;i++){const r0=nr(i);ctx.beginPath();ctx.arc(X_(i),Y_(i),r0,0,2*Math.PI);const tt=act?Math.min(1,act[i]/amax):0;
-    ctx.fillStyle=mix(T.panel,T.glow,Math.pow(tt,0.8));ctx.fill();ctx.lineWidth=hvNode(i)?3.4:2.2;ctx.strokeStyle=T.comm[g.comm[i]];ctx.stroke();
-    if(base>=7){ctx.fillStyle=S.hv&&!hvNode(i)&&!(S.hv.e&&S.hv.e.includes(i))?rgba(T.ink,0.35):T.ink;ctx.fillText(String(i+1),X_(i),Y_(i)+0.5)}}
+  for(let i=0;i<N;i++){const r0=nr(i);ctx.beginPath();ctx.arc(X_(i),Y_(i),r0,0,2*Math.PI);let tt=0;if(act){for(let u=0;u<d;u++)tt+=act[i*d+u];tt=Math.min(1,tt/d/amax)}
+    ctx.fillStyle=mix(T.panel,T.glow,Math.pow(tt,0.8)*(d>1?0.3:1));ctx.fill();ctx.lineWidth=hvNode(i)?3.4:2.2;ctx.strokeStyle=T.comm[g.comm[i]];ctx.stroke();
+    if(d>1){const mr=r0*(d===2?0.33:0.29),dim=S.hv&&!hvNode(i)&&!(S.hv.e&&S.hv.e.includes(i));   // the node's neurons
+      for(let u=0;u<d;u++){ctx.beginPath();ctx.arc(X_(i)+OFF[u][0]*r0,Y_(i)+OFF[u][1]*r0,mr,0,2*Math.PI);ctx.fillStyle=mix(T.panel,T.glow,act?Math.pow(Math.min(1,act[i*d+u]/amax),0.8):0);ctx.fill();
+        ctx.lineWidth=1;ctx.strokeStyle=rgba(T.ink,dim?0.25:0.7);ctx.stroke()}}
+    else if(base>=7){ctx.fillStyle=S.hv&&!hvNode(i)&&!(S.hv.e&&S.hv.e.includes(i))?rgba(T.ink,0.35):T.ink;ctx.fillText(String(i+1),X_(i),Y_(i)+0.5)}}
   graphGeo={X_,Y_,nr,N};
 }
 function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
@@ -556,12 +569,13 @@ cvGraph.addEventListener('pointermove',e=>{if(!graphGeo)return;const rc=cvGraph.
 cvGraph.addEventListener('pointerleave',()=>setHover(null));
 
 /* ---------- the whole stacked network ---------- */
-const cvNet=$('#cvNet');let netGeo=null;
+const cvNet=$('#cvNet');let netGeo=null;const NETLINES=7000;
 function drawNet(){
-  const g=S.graph,N=g.N,D=S.D,R=D-1;const H=Math.max(280,Math.min(480,N*11+70));const {ctx,w,h}=fit(cvNet,H);
-  const top=16,bot=h-34,gap=9,unit=(bot-top-gap*(g.c-1))/N,yi=i=>top+(i+0.5)*unit+g.comm[i]*gap;
+  const g=S.graph,N=g.N,d=S.d,M=N*d,D=S.D,R=D-1;const H=Math.max(280,Math.min(d>1?640:480,M*(d>1?8:11)+70));const {ctx,w,h}=fit(cvNet,H);
+  const top=16,bot=h-34,gap=9,unit=(bot-top-gap*(g.c-1))/M,yn=(i,u)=>top+(i*d+u+0.5)*unit+g.comm[i]*gap,yi=i=>top+(i*d+d/2)*unit+g.comm[i]*gap;
   const imgW=Math.max(34,Math.min(64,w*0.08)),xOut=w-30,x0=imgW+40,x1=xOut-56;const xs=[];for(let k=0;k<D;k++)xs.push(x0+(x1-x0)*k/(D-1));
-  const nr=Math.max(2.2,Math.min(5.5,unit*0.36));const sr=S.anim?S.anim.r:S.round;
+  const nr=d>1?Math.max(1.2,Math.min(4.5,unit*0.36)):Math.max(2.2,Math.min(5.5,unit*0.36));const sr=S.anim?S.anim.r:S.round;
+  const fine=d===1||(N+2*g.edges.length)*d*d*R<=NETLINES;   // every weight as a line, or one line per block of weights
   ctx.fillStyle=rgba(T.glow,0.15);ctx.fillRect(xs[sr-1]+nr+2,top-8,xs[sr]-xs[sr-1]-2*nr-4,bot-top+16);
   const iy=(top+bot)/2-imgW/2,cs=imgW/8;
   for(let p=0;p<64;p++){ctx.fillStyle=mix(T.paper,T.ink,S.sample[p]);ctx.fillRect(4+(p%8)*cs,iy+Math.floor(p/8)*cs,cs+0.5,cs+0.5)}
@@ -570,13 +584,22 @@ function drawNet(){
   const oy=o=>top+(o+0.5)*(bot-top)/10;
   wedge(4+imgW,iy,iy+imgW,xs[0]-nr-2,top,bot);wedge(xs[D-1]+nr+2,top,bot,xOut-8,oy(0)-5,oy(9)+5);
   for(let k=1;k<D;k++){const W=S.gnet.L[k].W;let mx=1e-9;for(let q=0;q<W.length;q++)mx=Math.max(mx,Math.abs(W[q]));const hi=[];
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;const v=W[i*N+j],m=Math.abs(v)/mx;
-      if(S.hv&&hvTouches(i,j)&&!(S.hv.e&&i===j)){hi.push([i,j,v,m]);continue}
-      ctx.strokeStyle=rgba(v>=0?T.pos:T.neg,S.hv?0.03:0.06+0.55*m);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xs[k-1],yi(j));ctx.lineTo(xs[k],yi(i));ctx.stroke()}
-    hi.forEach(([i,j,v,m])=>{ctx.strokeStyle=S.hv.e?T.neg:rgba(v>=0?T.pos:T.neg,0.3+0.7*m);ctx.lineWidth=S.hv.e?2.2:1.2+1.4*m;ctx.beginPath();ctx.moveTo(xs[k-1],yi(j));ctx.lineTo(xs[k],yi(i));ctx.stroke()})}
-  for(let k=0;k<D;k++){const a=S.actsG?S.actsG[k+1]:null;let mx=1e-6;if(a)for(let i=0;i<N;i++)mx=Math.max(mx,a[i]);
-    for(let i=0;i<N;i++){const hot=hvNode(i)||(S.hv&&S.hv.e&&S.hv.e.includes(i));ctx.beginPath();ctx.arc(xs[k],yi(i),hot?nr+1.5:nr,0,2*Math.PI);
-      ctx.fillStyle=mix(T.panel,T.glow,a?Math.min(1,a[i]/mx):0);ctx.fill();ctx.lineWidth=hot?2.4:1.5;ctx.strokeStyle=T.comm[g.comm[i]];ctx.stroke()}}
+    const seg=(i,u,j,q,v,m)=>{   // one weight (fine) or one block of weights (u = q = -1)
+      const ya=q<0?yi(j):yn(j,q),yb=u<0?yi(i):yn(i,u);
+      if(S.hv&&hvTouches(i,j)&&!(S.hv.e&&i===j)){hi.push([ya,yb,v,m]);return}
+      ctx.strokeStyle=rgba(v>=0?T.pos:T.neg,S.hv?0.03:0.06+0.55*m);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xs[k-1],ya);ctx.lineTo(xs[k],yb);ctx.stroke()};
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;
+      if(fine){for(let u=0;u<d;u++)for(let q=0;q<d;q++){const v=W[(i*d+u)*M+j*d+q];seg(i,u,j,q,v,Math.abs(v)/mx)}}
+      else{let sm=0,ab=0;for(let u=0;u<d;u++)for(let q=0;q<d;q++){const v=W[(i*d+u)*M+j*d+q];sm+=v;ab+=Math.abs(v)}seg(i,-1,j,-1,sm,ab/(d*d)/mx)}}
+    hi.forEach(([ya,yb,v,m])=>{ctx.strokeStyle=S.hv.e?T.neg:rgba(v>=0?T.pos:T.neg,0.3+0.7*m);ctx.lineWidth=S.hv.e?(fine&&d>1?1.4:2.2):1.2+1.4*m;ctx.beginPath();ctx.moveTo(xs[k-1],ya);ctx.lineTo(xs[k],yb);ctx.stroke()})}
+  for(let k=0;k<D;k++){const a=S.actsG?S.actsG[k+1]:null;let mx=1e-6;if(a)for(let i=0;i<M;i++)mx=Math.max(mx,a[i]);
+    for(let i=0;i<N;i++){const hot=hvNode(i)||(S.hv&&S.hv.e&&S.hv.e.includes(i));
+      if(d===1){ctx.beginPath();ctx.arc(xs[k],yi(i),hot?nr+1.5:nr,0,2*Math.PI);
+        ctx.fillStyle=mix(T.panel,T.glow,a?Math.min(1,a[i]/mx):0);ctx.fill();ctx.lineWidth=hot?2.4:1.5;ctx.strokeStyle=T.comm[g.comm[i]];ctx.stroke();continue}
+      const rw=nr+2,y0=yn(i,0)-nr-1,y1=yn(i,d-1)+nr+1;   // a node: a capsule around its d neurons
+      ctx.beginPath();ctx.moveTo(xs[k]-rw,y0+rw);ctx.arc(xs[k],y0+rw,rw,Math.PI,0);ctx.lineTo(xs[k]+rw,y1-rw);ctx.arc(xs[k],y1-rw,rw,0,Math.PI);ctx.closePath();
+      ctx.fillStyle=T.panel;ctx.fill();ctx.lineWidth=hot?2.2:1.2;ctx.strokeStyle=T.comm[g.comm[i]];ctx.stroke();
+      for(let u=0;u<d;u++){ctx.beginPath();ctx.arc(xs[k],yn(i,u),nr,0,2*Math.PI);ctx.fillStyle=mix(T.panel,T.glow,a?Math.min(1,a[i*d+u]/mx):0);ctx.fill();ctx.lineWidth=0.8;ctx.strokeStyle=rgba(T.ink,0.55);ctx.stroke()}}}
   const out=S.actsG?S.actsG[D+1]:null;ctx.font='12px '+FONT;ctx.textBaseline='middle';
   for(let o=0;o<10;o++){ctx.beginPath();ctx.arc(xOut,oy(o),Math.min(7,(bot-top)/24),0,2*Math.PI);ctx.fillStyle=mix(T.panel,T.glow,out?out[o]:0);ctx.fill();ctx.strokeStyle=T.ink2;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle=T.ink2;ctx.textAlign='left';ctx.fillText(String(o),xOut+10,oy(o))}
   ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=T.ink2;
@@ -585,32 +608,37 @@ function drawNet(){
   for(let k=0;k<D;k++){ctx.fillStyle=T.ink2;ctx.fillText(step>70?'hidden '+(k+1):String(k+1),xs[k],h-18)}
   for(let k=1;k<D;k++){const xm=(xs[k-1]+xs[k])/2;ctx.fillStyle=k===sr?T.ink:T.ink2;ctx.font=(k===sr?'600 ':'')+'12px '+FONT;ctx.fillText(step>60?'layer '+k:'L'+k,xm,h-3)}
   ctx.font='12px '+FONT;
-  netGeo={xs,yi,N,nr};
+  netGeo={xs,yi,N,nr,half:d*unit/2};
 }
 cvNet.addEventListener('pointermove',e=>{if(!netGeo)return;const rc=cvNet.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,G=netGeo;
   const k=G.xs.findIndex(xx=>Math.abs(xx-x)<G.nr+5);cvNet.style.cursor=(x>G.xs[0]&&x<G.xs[G.xs.length-1])?'pointer':'default';
-  if(k<0){setHover(null);return}let best=-1,bd=1e9;for(let i=0;i<G.N;i++){const d=Math.abs(G.yi(i)-y);if(d<bd){bd=d;best=i}}setHover(bd<G.nr+4?{n:best}:null)});
+  if(k<0){setHover(null);return}let best=-1,bd=1e9;for(let i=0;i<G.N;i++){const dy=Math.abs(G.yi(i)-y);if(dy<bd){bd=dy;best=i}}setHover(bd<Math.max(G.nr+4,G.half+1)?{n:best}:null)});
 cvNet.addEventListener('pointerleave',()=>setHover(null));
 cvNet.addEventListener('click',e=>{if(!netGeo)return;const x=e.clientX-cvNet.getBoundingClientRect().left,xs=netGeo.xs;
   for(let k=1;k<xs.length;k++)if(x>xs[k-1]&&x<xs[k]){S.anim=null;resetPlay();setRound(k);return}});
 
 /* ---------- weight matrix of the selected layer ---------- */
 const cvMat=$('#cvMat');let matGeo=null;
-function drawMat(){const g=S.graph,N=g.N,r=S.anim?S.anim.r:S.round;const sz=Math.min(cvMat.clientWidth,330);const {ctx,w}=fit(cvMat,sz);const lab=18,ox=(w-sz)/2+lab,S2=sz-lab,cs=S2/N;
+function drawMat(){const g=S.graph,N=g.N,d=S.d,M=N*d,r=S.anim?S.anim.r:S.round;const sz=Math.min(cvMat.clientWidth,330);const {ctx,w}=fit(cvMat,sz);const lab=18,ox=(w-sz)/2+lab,S2=sz-lab,cs=S2/M,bs=cs*d,pd=cs>=3?0.5:0;
   $('#matTitle').textContent=`Weighted matrix of hidden layer ${r} to hidden layer ${r+1}`;
   const W=S.gnet.L[r].W;let mx=1e-9;for(let q=0;q<W.length;q++)mx=Math.max(mx,Math.abs(W[q]));
   ctx.fillStyle=T.paper;ctx.fillRect(ox,lab,S2,S2);
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;const v=W[i*N+j],m=Math.abs(v)/mx;let al=0.18+0.82*Math.sqrt(m);
-    if(S.hv&&!(S.hv.n!==undefined?(i===S.hv.n||j===S.hv.n):hvEdge(i,j)))al*=0.18;
-    ctx.fillStyle=rgba(v>=0?T.pos:T.neg,al);ctx.fillRect(ox+j*cs+0.5,lab+i*cs+0.5,cs-1,cs-1)}
-  if(S.hv&&S.hv.e){const [a,b]=S.hv.e;ctx.strokeStyle=T.neg;ctx.lineWidth=2;[[a,b],[b,a]].forEach(([i,j])=>ctx.strokeRect(ox+j*cs+1,lab+i*cs+1,cs-2,cs-2))}
-  g.members.forEach((ms,s)=>{if(!ms.length)return;const a=ms[0],b=ms[ms.length-1]+1;ctx.strokeStyle=T.comm[s];ctx.lineWidth=1.6;ctx.strokeRect(ox+a*cs,lab+a*cs,(b-a)*cs,(b-a)*cs);
-    ctx.fillStyle=T.comm[s];ctx.fillRect(ox+a*cs,lab-6,(b-a)*cs-1,4);ctx.fillRect(ox-lab+10,lab+a*cs,4,(b-a)*cs-1)});
-  ctx.fillStyle=T.ink2;ctx.font='11px '+FONT;ctx.textAlign='left';ctx.fillText('from neuron j',ox,11);
-  ctx.save();ctx.translate(ox-lab+6,lab+S2);ctx.rotate(-Math.PI/2);ctx.fillText('to neuron i',0,0);ctx.restore();
-  const E=g.edges.length,inter=g.edges.filter(([i,j])=>g.comm[i]!==g.comm[j]).length;
-  $('#matCap').textContent=`${N+2*E} nonzero weights out of ${N*N}: ${N} self-loops on the diagonal, and ${E} links (${E-inter} inside communities, ${inter} between them) counted twice, once in each direction.`;
-  matGeo={ox,lab,cs,N}}
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(!g.adj[i*N+j])continue;const dimmed=S.hv&&!(S.hv.n!==undefined?(i===S.hv.n||j===S.hv.n):hvEdge(i,j));
+    for(let u=0;u<d;u++)for(let q=0;q<d;q++){const v=W[(i*d+u)*M+j*d+q],m=Math.abs(v)/mx;let al=0.18+0.82*Math.sqrt(m);if(dimmed)al*=0.18;
+      ctx.fillStyle=rgba(v>=0?T.pos:T.neg,al);ctx.fillRect(ox+(j*d+q)*cs+pd,lab+(i*d+u)*cs+pd,cs-2*pd,cs-2*pd)}}
+  if(d>1&&bs>=5){ctx.strokeStyle=rgba(T.ink2,0.22);ctx.lineWidth=1;ctx.beginPath();   // node boundaries: each block is one pair of nodes
+    for(let i=1;i<N;i++){const q=Math.round(i*bs)+0.5;ctx.moveTo(ox+q,lab);ctx.lineTo(ox+q,lab+S2);ctx.moveTo(ox,lab+q);ctx.lineTo(ox+S2,lab+q)}ctx.stroke()}
+  if(S.hv&&S.hv.e){const [a,b]=S.hv.e;ctx.strokeStyle=T.neg;ctx.lineWidth=2;[[a,b],[b,a]].forEach(([i,j])=>ctx.strokeRect(ox+j*bs+1,lab+i*bs+1,bs-2,bs-2))}
+  g.members.forEach((ms,s)=>{if(!ms.length)return;const a=ms[0],b=ms[ms.length-1]+1;ctx.strokeStyle=T.comm[s];ctx.lineWidth=1.6;ctx.strokeRect(ox+a*bs,lab+a*bs,(b-a)*bs,(b-a)*bs);
+    ctx.fillStyle=T.comm[s];ctx.fillRect(ox+a*bs,lab-6,(b-a)*bs-1,4);ctx.fillRect(ox-lab+10,lab+a*bs,4,(b-a)*bs-1)});
+  ctx.fillStyle=T.ink2;ctx.font='11px '+FONT;ctx.textAlign='left';ctx.fillText(d>1?'from the neurons of node j':'from the neuron of node j',ox,11);
+  ctx.save();ctx.translate(ox-lab+6,lab+S2);ctx.rotate(-Math.PI/2);ctx.fillText(d>1?'to the neurons of node i':'to the neuron of node i',0,0);ctx.restore();
+  const E=g.edges.length,inter=g.edges.filter(([i,j])=>g.comm[i]!==g.comm[j]).length,dd=d*d;
+  $('#matCap').textContent=d>1?`${(N+2*E)*dd} nonzero weights out of ${M*M}, in ${N+2*E} blocks of ${d} × ${d}: ${N} self-loops on the diagonal, and ${E} links (${E-inter} inside communities, ${inter} between them) counted twice, once in each direction.`
+    :`${N+2*E} nonzero weights out of ${N*N}: ${N} self-loops on the diagonal, and ${E} links (${E-inter} inside communities, ${inter} between them) counted twice, once in each direction.`;
+  $('#matSub').innerHTML=d>1?`Rows and columns are the ${M} neurons, grouped by node. Block (i, j) is <b>W</b><sub>ij</sub>, the ${d} × ${d} weights from the neurons of node j to those of node i. Blank blocks are links the graph doesn’t have, so this matrix is the graph’s adjacency matrix with every entry opened into a block of weights, self-loops on the diagonal.`
+    :'Each node holds one neuron, so cell (i, j) is w<sub>ij</sub>, the weight from the neuron of node j to the neuron of node i. Blank cells are links the graph doesn’t have, so this matrix is the graph’s weighted adjacency matrix with self-loops on the diagonal.';
+  matGeo={ox,lab,cs:bs,N}}
 cvMat.addEventListener('pointermove',e=>{if(!matGeo)return;const rc=cvMat.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,G=matGeo;
   const j=Math.floor((x-G.ox)/G.cs),i=Math.floor((y-G.lab)/G.cs);if(i<0||j<0||i>=G.N||j>=G.N){setHover(null);return}
   if(i===j)setHover({n:i});else if(S.graph.adj[i*G.N+j])setHover({e:[Math.min(i,j),Math.max(i,j)]});else setHover(null)});
@@ -618,9 +646,12 @@ cvMat.addEventListener('pointerleave',()=>setHover(null));
 
 /* ---------- hover explanation ---------- */
 function updateHoverNote(){const el=$('#hoverNote'),g=S.graph,r=S.round;
+  const d=S.d;
   if(!S.hv){el.innerHTML='Hover a node or a link in the graph, a neuron in the network, or a cell of the weight matrix to see which weights it becomes.';return}
-  if(S.hv.n!==undefined){const i=S.hv.n,k=g.deg[i];el.innerHTML=`<b>Node ${i+1}</b> is neuron ${i+1} in every hidden layer. Its ${k} link${k===1?'':'s'} and its self-loop give it ${k+1} incoming weights from the previous layer in each of the ${S.D-1} graph-shaped layers.`;return}
-  const [a,b]=S.hv.e,ca=g.comm[a]===g.comm[b];el.innerHTML=`<b>Link ${a+1}–${b+1}</b>${ca?' (inside a community)':' (between communities)'} becomes two weights in every layer: w<sub>${a+1},${b+1}</sub> carries neuron ${b+1} to neuron ${a+1}, and w<sub>${b+1},${a+1}</sub> carries neuron ${a+1} to neuron ${b+1}.`}
+  if(S.hv.n!==undefined){const i=S.hv.n,k=g.deg[i];el.innerHTML=d>1?`<b>Node ${i+1}</b> holds ${d} neurons in every hidden layer. Its ${k} link${k===1?'':'s'} and its self-loop give each of them ${(k+1)*d} incoming weights from the previous layer, ${k+1} blocks of ${d} × ${d} for the node, in each of the ${S.D-1} graph-shaped layers.`
+    :`<b>Node ${i+1}</b> holds one neuron in every hidden layer. Its ${k} link${k===1?'':'s'} and its self-loop give that neuron ${k+1} incoming weights from the previous layer in each of the ${S.D-1} graph-shaped layers.`;return}
+  const [a,b]=S.hv.e,ca=g.comm[a]===g.comm[b];el.innerHTML=d>1?`<b>Link ${a+1}–${b+1}</b>${ca?' (inside a community)':' (between communities)'} becomes two blocks of ${d} × ${d} weights in every layer: <b>W</b><sub>${a+1},${b+1}</sub> carries the neurons of node ${b+1} to those of node ${a+1}, and <b>W</b><sub>${b+1},${a+1}</sub> carries the neurons of node ${a+1} to those of node ${b+1}.`
+    :`<b>Link ${a+1}–${b+1}</b>${ca?' (inside a community)':' (between communities)'} becomes two weights in every layer: w<sub>${a+1},${b+1}</sub> carries the neuron of node ${b+1} to the neuron of node ${a+1}, and w<sub>${b+1},${a+1}</sub> carries the neuron of node ${a+1} to the neuron of node ${b+1}.`}
 
 /* ---------- charts ---------- */
 function axes(ctx,w,h,x0,x1,y0,y1,xl,xticks){const L=44,R=12,Tp=10,B=30;const px=x=>L+(x-x0)/(x1-x0)*(w-L-R),py=y=>h-B-(y-y0)/(y1-y0)*(h-Tp-B);
@@ -697,7 +728,8 @@ function padToInput(){if(!dirty)return;const im=pctx.getImageData(0,0,148,148).d
 function buildSelectors(){const lb=$('#layerBtns');lb.innerHTML='';for(let k=1;k<=S.D;k++){const b=document.createElement('button');b.type='button';b.textContent=String(k);b.setAttribute('aria-label','Hidden layer '+k);b.addEventListener('click',()=>{S.anim=null;resetPlay();setLayer(k)});lb.appendChild(b)}
   const rb=$('#roundBtns');rb.innerHTML='';for(let k=1;k<S.D;k++){const b=document.createElement('button');b.type='button';b.textContent=String(k);b.setAttribute('aria-label','Layer '+k);b.addEventListener('click',()=>{S.anim=null;resetPlay();setRound(k)});rb.appendChild(b)}}
 function setLayer(k){S.layer=k;$('#layerBtns').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k-1?'true':'false'));
-  $('#layerNote').textContent=k===1?'Node colors show hidden layer 1: each neuron has just read all 64 pixels. Brighter means more active.':`Node colors show hidden layer ${k}, after ${k-1} layer${k>2?'s':''} of message exchange. Each neuron has now mixed in neighbors up to ${k-1} link${k>2?'s':''} away.`;drawStatic()}
+  const dots=S.d>1?' The small dots are the node’s neurons.':'';
+  $('#layerNote').textContent=(k===1?'Node colors show hidden layer 1: each neuron has just read all 64 pixels. Brighter means more active.':`Node colors show hidden layer ${k}, after ${k-1} layer${k>2?'s':''} of message exchange. Each node has now mixed in neighbors up to ${k-1} link${k>2?'s':''} away.`)+dots;drawStatic()}
 function setRound(k){S.round=k;$('#roundBtns').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k-1?'true':'false'));updateHoverNote();drawStatic()}
 function resetPlay(){$('#play').textContent='Play message passing'}
 $('#play').addEventListener('click',()=>{if(S.anim){S.anim=null;resetPlay();drawStatic();return}
@@ -709,9 +741,9 @@ function animLoop(now){if(!S.anim)return;S.anim.t=(now-S.anim.start)/1400;
 
 /* ---------- training ---------- */
 function newPerm(){S.perm=shuffle(Int32Array.from({length:NTRAIN},(_,i)=>i),S.permR);S.bi=0}
-function makeNets(k){const ws=P.seed*31+P.N+k*1009;S.gnet=netFor(S.graph,S.D,ws,false);S.bnet=netFor(S.graph,S.D,ws,true);
+function makeNets(k){const ws=P.seed*31+P.N+k*1009+(S.d-1)*7;S.gnet=netFor(S.graph,S.D,ws,false,S.d);S.bnet=netFor(S.graph,S.D,ws,true,S.d);
   S.epoch=0;S.permR=mulberry32(ws+99);newPerm();S.hist=[{e:0,g:S.gnet.testError(),b:S.bnet.testError()}];computeActs()}
-function startOver(auto){clearTimeout(S.autoT);S.running=false;S.D=P.D;S.run=0;S.runs=[];makeNets(0);
+function startOver(auto){clearTimeout(S.autoT);S.running=false;S.D=P.D;S.d=P.d;S.run=0;S.runs=[];makeNets(0);
   S.layer=Math.min(S.layer,S.D);S.round=Math.min(S.round,S.D-1);S.anim=null;resetPlay();buildSelectors();setLayer(S.layer);setRound(S.round);updateStats();drawAll();setStatus();
   if(auto)S.autoT=setTimeout(startTraining,auto===true?300:auto)}
 const allDone=()=>S.runs.length>=P.K;
@@ -740,24 +772,29 @@ function lock(on){S.busy=on;['#train','#resetw','#sweep'].forEach(s=>$(s).disabl
 $('#sweep').addEventListener('click',async()=>{if(S.busy)return;S.running=false;setStatus();lock(true);const cfg={...P},mus=[0,0.2,0.4,0.6,0.8,1],seeds=5;
   S.sweep={c:cfg.c,mus,pts:[],base:[]};const total=seeds*(mus.length+1);let done=0;const st=$('#sweepStatus');
   for(let s=0;s<seeds;s++){st.textContent=`Training ${done+1} of ${total}`;const g0=makeGraph({...cfg,seed:cfg.seed*101+s});
-    S.sweep.base.push(await trainQuick(netFor(g0,cfg.D,500+s,true),900+s));done++;drawSweep();
+    S.sweep.base.push(await trainQuick(netFor(g0,cfg.D,500+s,true,cfg.d),900+s));done++;drawSweep();
     for(const mu of mus){st.textContent=`Training ${done+1} of ${total}`;const g=makeGraph({...cfg,mu,seed:cfg.seed*101+s});
-      S.sweep.pts.push({mu,s,err:await trainQuick(netFor(g,cfg.D,500+s,false),900+s)});done++;drawSweep()}}
+      S.sweep.pts.push({mu,s,err:await trainQuick(netFor(g,cfg.D,500+s,false,cfg.d),900+s)});done++;drawSweep()}}
   st.textContent='Done. Press Resume to continue the runs.';lock(false)});
 
 
 /* ---------- stats and controls ---------- */
-function updateStats(){const g=S.graph,E=g.edges.length,N=g.N,R=S.D-1,qExp=g.c>1?(1-P.mu)-1/g.c:0;
+function updateStats(){const g=S.graph,E=g.edges.length,N=g.N,d=S.d,M=N*d,R=S.D-1,qExp=g.c>1?(1-P.mu)-1/g.c:0;
   $('#keptNote').textContent=N<g.N0?`${N} kept: the rest fell outside their community’s largest component.`:`All ${N} kept.`;
-  const rows=[['Nodes kept = neurons per hidden layer',N],['Links, not counting self-loops',E],['Mean degree',(2*E/N).toFixed(1)],['Modularity Q, measured',g.Q.toFixed(2)],['Q expected, (1 − μ) − 1/c',qExp.toFixed(2)],
-    ['Weights per layer',`${N+2*E} of ${N*N}`],['Graph-shaped layers, D − 1',R]];
+  const rows=[['Nodes kept',N],['Neurons per node, d',d],['Neurons per hidden layer, nodes × d',M],['Links, not counting self-loops',E],['Mean degree',(2*E/N).toFixed(1)],['Modularity Q, measured',g.Q.toFixed(2)],['Q expected, (1 − μ) − 1/c',qExp.toFixed(2)],
+    ['Weights per layer',`${(N+2*E)*d*d} of ${M*M}`],['Graph-shaped layers, D − 1',R]];
   $('#stats').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
-  $('#arch').textContent=`${S.D} hidden layers of ${N} neurons, so ${R} layer${R>1?'s':''} of message exchange on the graph. 64 pixels feed hidden layer 1 densely, and hidden layer ${S.D} feeds the 10 digits densely.`;
-  $('#stackSub').textContent=`${S.D} hidden layers of ${S.graph.N} neurons, one neuron per graph node, with a layer of message exchange in each of the ${R} gap${R>1?'s':''} between them. Every such layer uses the graph’s wiring with its own weights. The first and last connections are dense.`}
+  const per=d>1?`${N} nodes × ${d} neurons = ${M} neurons`:`${N} neurons, one per node`;
+  $('#arch').textContent=`${S.D} hidden layers of ${per}, so ${R} layer${R>1?'s':''} of message exchange on the graph. 64 pixels feed hidden layer 1 densely, and hidden layer ${S.D} feeds the 10 digits densely.`;
+  $('#stackSub').textContent=(d>1?`${S.D} hidden layers of ${M} neurons, ${d} per graph node (each outlined group is one node), `:`${S.D} hidden layers of ${N} neurons, one neuron per graph node, `)+`with a layer of message exchange in each of the ${R} gap${R>1?'s':''} between them. Every such layer uses the graph’s wiring with its own weights. The first and last connections are dense.`
+    +(d>1&&(N+2*E)*d*d*R>NETLINES?' To keep the picture readable, each line here is one block of weights between two nodes.':'');
+  $('#graphSub').textContent=d>1?`A node is not a neuron: node i holds ${d} neurons of every hidden layer (the small dots). A link means two nodes exchange messages, through a ${d} × ${d} block of weights in each direction; the small loop is a node passing its own state forward.`
+    :'A node is not a neuron: here node i holds one neuron of every hidden layer. A link means two nodes exchange messages; the small loop is a node passing its own state forward.';
+  $('#dhint').textContent=d>1?`A node is a group of ${d} neurons, as in graph2nn, and a link is a ${d} × ${d} block of weights. Wider layers train more slowly.`:'One neuron per node, as in Eq. (1) of the paper. Raise it to make each node a group of neurons.'}
 const bind=(id,out,key,fmt,after)=>{const el=$('#'+id),o=$('#'+out);const upd=()=>{P[key]=parseFloat(el.value);o.textContent=fmt(P[key])};upd();el.addEventListener('input',()=>{upd();after()})};
 const f2=v=>v.toFixed(2);
 bind('N','oN','N',v=>v,rebuild);bind('c','oc','c',v=>v,()=>{syncMu();rebuild()});bind('p','op','p',f2,rebuild);bind('gamma','og','gamma',f2,rebuild);
-bind('m','om','m',v=>v.toFixed(1),rebuild);bind('mu','omu','mu',f2,rebuild);(function(){const el=$('#K'),o=$('#oK');const upd=()=>{P.K=+el.value;o.textContent=P.K};upd();el.addEventListener('input',()=>{upd();if(S.runs.length>P.K)S.runs.length=P.K;if(allDone())S.running=false;setStatus();drawRuns()})})();
+bind('m','om','m',v=>v.toFixed(1),rebuild);bind('d','od','d',v=>v,()=>startOver(700));bind('mu','omu','mu',f2,rebuild);(function(){const el=$('#K'),o=$('#oK');const upd=()=>{P.K=+el.value;o.textContent=P.K};upd();el.addEventListener('input',()=>{upd();if(S.runs.length>P.K)S.runs.length=P.K;if(allDone())S.running=false;setStatus();drawRuns()})})();
 (function(){const el=$('#lr'),o=$('#olr');const upd=()=>{P.lr=LRS[+el.value];o.textContent=P.lr};upd();el.addEventListener('input',upd)})();
 function syncMu(){const one=P.c===1;$('#mu').disabled=one;$('#muhint').textContent=one?'With a single community there is nothing to mix.':'Share of links rewired to join two different communities. Degrees and the total number of links stay the same.';
   if(!S.busy)$('#sweep').disabled=one;$('#sweepStatus').textContent=one?'Needs at least 2 communities.':''}
