@@ -4,7 +4,7 @@ An interactive, single-file web demo of how a **relational graph with community 
 
 It is a companion to:
 
-> Yash Arya and Sang Hoon Lee, “Effects of relational graph modularity and depth on the learning performance of neural networks,” *Journal of the Korean Physical Society* (2026).
+> Yash Arya and Sang Hoon Lee, “Effects of relational graph modularity and depth on the learning performance of neural networks,” *Journal of the Korean Physical Society* **89**, 1399–1411 (2026).
 > DOI: [10.1007/s40042-026-01730-5](https://doi.org/10.1007/s40042-026-01730-5)
 
 The demo was created by Claude Opus 5.5.
